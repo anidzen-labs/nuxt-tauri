@@ -32,7 +32,7 @@ jobs:
       - run: pnpm run ${{ matrix.task }}
 
   release:
-    if: github.event_name == 'push' && vars.NPM_PUBLISH == 'true'
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && vars.NPM_PUBLISH == 'true'
     needs: verify
     runs-on: ubuntu-latest
     permissions:
