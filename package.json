@@ -1,0 +1,76 @@
+{
+  "name": "@anidzen/nuxt-tauri",
+  "version": "0.5.0",
+  "type": "module",
+  "private": false,
+  "description": "Nuxt 4 module for Tauri 2 desktop apps: a static build Tauri can serve, Vite tuned for the webview, composables for the window, events, global shortcuts, autostart, updates and the secure store of the OS",
+  "license": "AGPL-3.0-only",
+  "author": "Vahe Sargsyan <w33bvGL>",
+  "homepage": "https://github.com/anidzen-labs/nuxt-tauri#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/anidzen-labs/nuxt-tauri.git"
+  },
+  "bugs": "https://github.com/anidzen-labs/nuxt-tauri/issues",
+  "packageManager": "pnpm@11.17.0",
+  "main": "./dist/module.mjs",
+  "types": "./dist/types.d.mts",
+  "exports": {
+    ".": {
+      "types": "./dist/types.d.mts",
+      "import": "./dist/module.mjs"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist"
+  ],
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "build": "nuxt-module-build build",
+    "prepack": "nuxt-module-build build",
+    "lint": "eslint .",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:unit": "vitest run --project unit",
+    "test:e2e": "vitest run --project e2e"
+  },
+  "dependencies": {
+    "@nuxt/kit": "^4.7.1",
+    "@nuxt/schema": "^4.7.1",
+    "@tauri-apps/api": "^2.12.4",
+    "@tauri-apps/plugin-autostart": "^2.7.0",
+    "@tauri-apps/plugin-global-shortcut": "^2.4.1",
+    "@tauri-apps/plugin-process": "^2.4.0",
+    "@tauri-apps/plugin-updater": "^2.14.1",
+    "defu": "^6.1.7"
+  },
+  "peerDependencies": {
+    "nuxt": "^4.2.0"
+  },
+  "devDependencies": {
+    "@nuxt/eslint-config": "^1.17.0",
+    "@nuxt/module-builder": "^1.0.4",
+    "@nuxt/test-utils": "^4.5.0",
+    "@types/node": "^26.6.12",
+    "@vue/compiler-sfc": "^3.5.48",
+    "eslint": "^10.17.0",
+    "nuxt": "^4.7.1",
+    "typescript": "^6.0.3",
+    "vitest": "^5.1.2",
+    "vue": "^3.5.48"
+  },
+  "keywords": [
+    "nuxt",
+    "nuxt-module",
+    "tauri",
+    "desktop",
+    "webview",
+    "updater"
+  ],
+  "engines": {
+    "node": ">=22"
+  }
+}

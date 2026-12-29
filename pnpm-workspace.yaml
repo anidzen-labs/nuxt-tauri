@@ -1,0 +1,6 @@
+allowBuilds:
+  esbuild: true
+  unrs-resolver: true
+# `nuxt` is a peer for consumers and a devDependency here, pinned for typecheck and the e2e
+# fixture build. Auto-installing peers would add a second, unpinned copy next to it.
+autoInstallPeers: false
