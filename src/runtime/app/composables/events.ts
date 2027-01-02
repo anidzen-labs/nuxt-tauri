@@ -1,14 +1,41 @@
 import type { EventCallback } from '@tauri-apps/api/event'
+import { readonly, ref, shallowRef } from 'vue'
+import type { Ref } from 'vue'
 import { collectUnlisteners, isTauri, reportTauriError } from './tauri'
 
-export function useTauriEvent<T>(name: string, handler: EventCallback<T>): void {
-  if (!isTauri()) {
-    return
-  }
+export type TauriEventState = 'off' | 'connecting' | 'listening' | 'failed'
+
+export interface TauriEventLine {
+  state: Readonly<Ref<TauriEventState>>
+  error: Readonly<Ref<unknown>>
+  retry: () => Promise<void>
+}
+
+export function useTauriEvent<T>(name: string, handler: EventCallback<T>): TauriEventLine {
+  const state = ref<TauriEventState>('off')
+  const error = shallowRef<unknown>()
   const keep = collectUnlisteners()
-  void import('@tauri-apps/api/event')
-    .then(async ({ listen }) => keep(await listen<T>(name, handler)))
-    .catch(reportTauriError(`listening to ${name}`))
+
+  const connect = async () => {
+    state.value = 'connecting'
+    error.value = undefined
+    try {
+      const { listen } = await import('@tauri-apps/api/event')
+      keep(await listen<T>(name, handler))
+      state.value = 'listening'
+    }
+    catch (reason) {
+      error.value = reason
+      state.value = 'failed'
+      reportTauriError(`listening to ${name}`)(reason)
+    }
+  }
+
+  if (isTauri()) {
+    void connect()
+  }
+
+  return { state: readonly(state), error: readonly(error), retry: async () => state.value === 'failed' ? connect() : undefined }
 }
 
 export async function emitTauriEvent<T>(name: string, payload?: T): Promise<void> {

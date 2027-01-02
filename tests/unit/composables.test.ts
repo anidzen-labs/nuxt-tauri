@@ -6,12 +6,17 @@ const shortcuts = new Map<string, (event: { state: string }) => void>()
 const unregister = vi.fn(async (_accelerator: string) => {})
 const listeners = new Map<string, (event: { payload: unknown }) => void>()
 const unlisten = vi.fn()
+const listen = vi.fn(async (name: string, handler: (event: { payload: unknown }) => void) => {
+  listeners.set(name, handler)
+  return unlisten
+})
 const emit = vi.fn(async (_name: string, _payload?: unknown) => {})
 const autostart = { on: false }
 const relaunch = vi.fn(async () => {})
 const update = {
   version: '1.2.0',
   body: 'Faster call window',
+  close: vi.fn(async () => {}),
   downloadAndInstall: vi.fn(async (progress: (event: unknown) => void) => {
     progress({ event: 'Started', data: { contentLength: 200 } })
     progress({ event: 'Progress', data: { chunkLength: 50 } })
@@ -23,10 +28,7 @@ const check = vi.fn(async (_options?: unknown): Promise<typeof update | null> =>
 vi.mock('@tauri-apps/api/core', () => ({ isTauri: () => desktop.on, invoke }))
 vi.mock('@tauri-apps/api/window', () => ({ getCurrentWindow: () => win }))
 vi.mock('@tauri-apps/api/event', () => ({
-  listen: async (name: string, handler: (event: { payload: unknown }) => void) => {
-    listeners.set(name, handler)
-    return unlisten
-  },
+  listen,
   emit,
 }))
 vi.mock('@tauri-apps/plugin-global-shortcut', () => ({
@@ -187,6 +189,37 @@ describe('events and shortcuts', () => {
   })
 })
 
+describe('a line of events that could not be opened', () => {
+  it('says so, opens again when asked and is closed once', async () => {
+    const quiet = vi.spyOn(console, 'error').mockImplementation(() => {})
+    listen.mockRejectedValueOnce(new Error('not allowed'))
+    const scope = effectScope()
+    const line = scope.run(() => useTauriEvent('call', vi.fn()))!
+    expect(line.state.value).toBe('connecting')
+    await vi.waitFor(() => expect(line.state.value).toBe('failed'))
+    expect((line.error.value as Error).message).toBe('not allowed')
+    await Promise.all([line.retry(), line.retry()])
+    expect([line.state.value, line.error.value]).toEqual(['listening', undefined])
+    await line.retry()
+    expect(listen).toHaveBeenCalledTimes(2)
+    scope.stop()
+    expect(unlisten).toHaveBeenCalledOnce()
+    expect(quiet).toHaveBeenCalledOnce()
+    quiet.mockRestore()
+  })
+
+  it('closes an answer that came after the screen was gone', async () => {
+    let answer!: (unlisten: () => void) => void
+    listen.mockReturnValueOnce(new Promise<typeof unlisten>(resolve => (answer = resolve as never)))
+    const scope = effectScope()
+    scope.run(() => useTauriEvent('call', vi.fn()))
+    await vi.waitFor(() => expect(listen).toHaveBeenCalledOnce())
+    scope.stop()
+    answer(unlisten)
+    await vi.waitFor(() => expect(unlisten).toHaveBeenCalledOnce())
+  })
+})
+
 describe('useAutostart', () => {
   it('reads and changes the start with the system', async () => {
     const start = useAutostart()
@@ -259,6 +292,76 @@ describe('useUpdater', () => {
 
     desktop.on = false
     expect(await useUpdater().check()).toBe(false)
+  })
+})
+
+describe('an update that changed meanwhile', () => {
+  it('cannot be installed after a search that failed, and lets the former one go', async () => {
+    const updater = useUpdater()
+    await updater.check()
+    check.mockRejectedValueOnce(new Error('offline'))
+    await updater.check()
+    expect(update.close).toHaveBeenCalledOnce()
+    expect([updater.state.value, updater.version.value, updater.notes.value]).toEqual(['error', undefined, undefined])
+    await updater.install()
+    expect(update.downloadAndInstall).not.toHaveBeenCalled()
+  })
+
+  it('is not installed while a new search runs, and is tried again after a broken download', async () => {
+    const updater = useUpdater()
+    await updater.check()
+    const again = updater.check()
+    await updater.install()
+    expect(update.downloadAndInstall).not.toHaveBeenCalled()
+    await again
+    update.downloadAndInstall.mockRejectedValueOnce(new Error('broken'))
+    await updater.install({ relaunch: false })
+    expect(updater.state.value).toBe('error')
+    await updater.install({ relaunch: false })
+    expect([updater.state.value, updater.error.value]).toEqual(['ready', undefined])
+    await updater.install()
+    expect(update.downloadAndInstall).toHaveBeenCalledTimes(2)
+  })
+
+  it('stays installed when the restart is refused', async () => {
+    const updater = useUpdater()
+    await updater.check()
+    relaunch.mockRejectedValueOnce(new Error('denied'))
+    await updater.install()
+    expect(updater.state.value).toBe('ready')
+    expect((updater.error.value as Error).message).toBe('denied')
+  })
+
+  it('is let go with the screen, after the work that was running', async () => {
+    const quiet = vi.spyOn(console, 'error').mockImplementation(() => {})
+    const opened = () => {
+      const scope = effectScope()
+      return { scope, updater: scope.run(() => useUpdater())! }
+    }
+    const idle = opened()
+    await idle.updater.check()
+    update.close.mockRejectedValueOnce(new Error('gone'))
+    idle.scope.stop()
+    expect(update.close).toHaveBeenCalledTimes(1)
+    expect(await idle.updater.check()).toBe(false)
+
+    const searching = opened()
+    const search = searching.updater.check()
+    searching.scope.stop()
+    await search
+    expect(update.close).toHaveBeenCalledTimes(2)
+
+    const loading = opened()
+    await loading.updater.check()
+    update.downloadAndInstall.mockImplementationOnce(async () => {
+      loading.scope.stop()
+      expect(update.close).toHaveBeenCalledTimes(2)
+      throw new Error('broken')
+    })
+    await loading.updater.install()
+    expect(update.close).toHaveBeenCalledTimes(3)
+    expect(quiet).toHaveBeenCalledOnce()
+    quiet.mockRestore()
   })
 })
 

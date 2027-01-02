@@ -76,6 +76,45 @@ describe('useWindowZoom', () => {
   })
 })
 
+describe('a zoom that did not come', () => {
+  it('shows what the window really has and counts quick steps from what was asked', async () => {
+    const quiet = vi.spyOn(console, 'error').mockImplementation(() => {})
+    const zoom = useWindowZoom()
+    await zoom.reset()
+    await Promise.all([zoom.zoomIn(), zoom.zoomIn()])
+    expect([zoom.level.value, webview.setZoom.mock.lastCall]).toEqual([1.25, [1.25]])
+
+    webview.setZoom.mockRejectedValueOnce(new Error('no window'))
+    await zoom.zoomIn()
+    expect([zoom.level.value, store.get(ZOOM_STORE)]).toEqual([1.25, '1.25'])
+    await zoom.zoomIn()
+    expect(zoom.level.value).toBe(1.5)
+
+    webview.setZoom.mockImplementationOnce(async () => {
+      void zoom.set(2)
+      throw new Error('no window')
+    })
+    await zoom.reset()
+    await vi.waitFor(() => expect(zoom.level.value).toBe(2))
+    expect(quiet).toHaveBeenCalledTimes(2)
+    quiet.mockRestore()
+  })
+
+  it('works without a place to remember it', async () => {
+    const quiet = vi.spyOn(console, 'error').mockImplementation(() => {})
+    const closed = () => {
+      throw new Error('closed')
+    }
+    vi.stubGlobal('localStorage', { getItem: closed, setItem: closed })
+    const zoom = useWindowZoom()
+    await restoreZoom(zoom)
+    await zoom.set(1.5)
+    expect(zoom.level.value).toBe(1.5)
+    expect(quiet).toHaveBeenCalledOnce()
+    quiet.mockRestore()
+  })
+})
+
 describe('zoom keys', () => {
   it('turns Ctrl or Cmd with plus, minus and zero into zoom steps and leaves other keys alone', async () => {
     const zoom = { zoomIn: vi.fn(async () => {}), zoomOut: vi.fn(async () => {}), reset: vi.fn(async () => {}) }
