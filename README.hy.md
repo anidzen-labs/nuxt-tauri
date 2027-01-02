@@ -108,7 +108,7 @@ await store.set('refresh', 'token from the login')
 | `useGlobalShortcut(accelerator, handler)` | ամբողջ համակարգի ստեղնային համակցություն, աշխատում է սեղմելիս, հանվում է scope-ի հետ |
 | `useAutostart()` | `enabled`, `set(on)`, `toggle()`, `refresh()` |
 | `useUpdater(options)` | `state` (`idle`, `checking`, `latest`, `available`, `downloading`, `ready`, `error`), `version`, `notes`, `progress` 0-ից 1, `error`, `check()`, `install({ relaunch })` |
-| `useSecureStore()` | `get(key)`, `set(key, value)`, `delete(key)`․ դիտարկիչում արժեքները ապրում են հիշողության մեջ մինչև ներդիրի փակումը |
+| `useSecureStore()` | `get(key)`, `set(key, value)`, `delete(key)`․ `kind`-ը ասում է, թե որտեղ է արժեքը՝ `system`, դիտարկիչում `memory` մինչև ներդիրի փակումը, սերվերում `none`, որտեղ `set`-ը մերժվում է |
 | `useNavigationHistory()` | `canGoBack`, `canGoForward`, `back()`, `forward()` ռաութերի պատմությամբ՝ «հետ» և «առաջ» կոճակներ առանց դիտարկիչի պատուհանի համար |
 | `invokeTauri(command, args)` | կանչում է ձեր հավելվածի հրամանը և վերադարձնում պատասխանը. Tauri-ի պատուհանից դուրս նետում է `TauriUnavailableError` հրամանի անունով |
 | `useWindowZoom()` | `level`, `levels`, `set(level)`, `zoomIn()`, `zoomOut()`, `reset()`՝ webview-ի մասշտաբը, որը հիշվում է գործարկումների միջև, վիճակի տողի մասշտաբի համար |

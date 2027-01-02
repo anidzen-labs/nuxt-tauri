@@ -108,7 +108,7 @@ await store.set('refresh', 'token from the login')
 | `useGlobalShortcut(accelerator, handler)` | горячая клавиша на всю систему, срабатывает на нажатие, снимается вместе со scope |
 | `useAutostart()` | `enabled`, `set(on)`, `toggle()`, `refresh()` |
 | `useUpdater(options)` | `state` (`idle`, `checking`, `latest`, `available`, `downloading`, `ready`, `error`), `version`, `notes`, `progress` от 0 до 1, `error`, `check()`, `install({ relaunch })` |
-| `useSecureStore()` | `get(key)`, `set(key, value)`, `delete(key)`; в браузере значения живут в памяти до закрытия вкладки |
+| `useSecureStore()` | `get(key)`, `set(key, value)`, `delete(key)`; `kind` говорит, где значение: `system`, в браузере `memory` до закрытия вкладки, на сервере `none`, и `set` там отказывает |
 | `useNavigationHistory()` | `canGoBack`, `canGoForward`, `back()`, `forward()` по истории роутера: кнопки «назад» и «вперёд» для окна без браузера |
 | `invokeTauri(command, args)` | вызывает команду вашего приложения и возвращает её ответ; вне окна Tauri бросает `TauriUnavailableError` с именем команды |
 | `useWindowZoom()` | `level`, `levels`, `set(level)`, `zoomIn()`, `zoomOut()`, `reset()`: масштаб webview, который помнится между запусками, для масштаба в строке состояния |

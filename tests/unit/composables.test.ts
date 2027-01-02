@@ -390,11 +390,31 @@ describe('secure store', () => {
     await store.delete('access')
     expect(await store.get('access')).toBeNull()
     expect(invoke).not.toHaveBeenCalled()
+    expect(store.kind).toBe('memory')
 
     desktop.on = true
     runtime.public.tauri = { secureStore: { get: 'vault_get', set: 'vault_set', delete: 'vault_delete' } }
     await useSecureStore().get('access')
     expect(invoke).toHaveBeenCalledWith('vault_get', { key: 'access' })
+  })
+})
+
+describe('a secret that has no safe place', () => {
+  it('is refused on a server, where two requests would read one memory', async () => {
+    vi.unstubAllGlobals()
+    desktop.on = false
+    const [one, other] = [useSecureStore(), useSecureStore()]
+    expect([one.kind, other.kind]).toEqual(['none', 'none'])
+    await expect(one.set('access', 'token')).rejects.toThrow('The secret "access" cannot be kept on a server')
+    await one.delete('access')
+    expect(await other.get('access')).toBeNull()
+  })
+
+  it('is not taken for saved when the store of the system refused it', async () => {
+    const store = useSecureStore()
+    expect(store.kind).toBe('system')
+    invoke.mockRejectedValueOnce(new Error('locked'))
+    await expect(store.set('access', 'token')).rejects.toThrow('locked')
   })
 })
 
