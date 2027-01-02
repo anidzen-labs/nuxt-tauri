@@ -6,6 +6,17 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [0.6.1] - 2027-01-02
+
+### Added
+
+- `useSecureStore().kind` tells where a secret lives: `system`, `memory` of the page in a browser, or `none` on a server.
+
+### Fixed
+
+- `set` on a server is refused with `SecureStoreUnavailableError`. The memory of a server is shared by every request, so a secret of one person could reach another.
+- `vue` is named as a peer: the module imports it, and could not be loaded where it was not beside the package.
+
 ## [0.6.0] - 2027-01-02
 
 ### Added

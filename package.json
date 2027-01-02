@@ -1,6 +1,6 @@
 {
   "name": "@anidzen/nuxt-tauri",
-  "version": "0.6.0",
+  "version": "0.6.1",
   "type": "module",
   "private": false,
   "description": "Nuxt 4 module for Tauri 2 desktop apps: a static build Tauri can serve, Vite tuned for the webview, composables for the window, events, global shortcuts, autostart, updates and the secure store of the OS",
@@ -48,7 +48,8 @@
     "defu": "^6.1.7"
   },
   "peerDependencies": {
-    "nuxt": "^4.2.0"
+    "nuxt": "^4.2.0",
+    "vue": "^3.5.0"
   },
   "devDependencies": {
     "@nuxt/eslint-config": "^1.17.0",

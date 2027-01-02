@@ -6,10 +6,21 @@ import { isTauri } from './tauri'
 
 const memory = new Map<string, string>()
 
+export type SecureStoreKind = 'system' | 'memory' | 'none'
+
+export class SecureStoreUnavailableError extends Error {
+  constructor(readonly key: string) {
+    super(`The secret "${key}" cannot be kept on a server, whose memory is shared by every person`)
+    this.name = 'SecureStoreUnavailableError'
+  }
+}
+
 export function createSecureStore(commands: SecureStoreCommands, desktop = isTauri()) {
   const invoke = <T>(command: string, args: Record<string, unknown>) => invokeTauri<T>(command, args)
+  const kind: SecureStoreKind = desktop ? 'system' : typeof window === 'undefined' ? 'none' : 'memory'
   return {
     desktop,
+    kind,
     async get(key: string): Promise<string | null> {
       return desktop ? (await invoke<string | null>(commands.get, { key })) ?? null : memory.get(key) ?? null
     },
@@ -17,6 +28,9 @@ export function createSecureStore(commands: SecureStoreCommands, desktop = isTau
       if (desktop) {
         await invoke(commands.set, { key, value })
         return
+      }
+      if (kind === 'none') {
+        throw new SecureStoreUnavailableError(key)
       }
       memory.set(key, value)
     },

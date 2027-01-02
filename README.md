@@ -108,7 +108,7 @@ await store.set('refresh', 'token from the login')
 | `useGlobalShortcut(accelerator, handler)` | a shortcut of the whole system, fires on press, released with the scope |
 | `useAutostart()` | `enabled`, `set(on)`, `toggle()`, `refresh()` |
 | `useUpdater(options)` | `state` (`idle`, `checking`, `latest`, `available`, `downloading`, `ready`, `error`), `version`, `notes`, `progress` from 0 to 1, `error`, `check()`, `install({ relaunch })` |
-| `useSecureStore()` | `get(key)`, `set(key, value)`, `delete(key)`; in a browser the values live in memory until the tab closes |
+| `useSecureStore()` | `get(key)`, `set(key, value)`, `delete(key)`; `kind` is `system`, in a browser `memory` until the tab closes, on a server `none`, where `set` is refused |
 | `useNavigationHistory()` | `canGoBack`, `canGoForward`, `back()`, `forward()` over the history of the router, for the back and forward buttons a window without a browser needs |
 | `invokeTauri(command, args)` | calls a command of your app and returns its answer; outside the Tauri window it throws `TauriUnavailableError` with the name of the command |
 | `useWindowZoom()` | `level`, `levels`, `set(level)`, `zoomIn()`, `zoomOut()`, `reset()`: the zoom of the webview, remembered between starts, for a zoom control in a status bar |
