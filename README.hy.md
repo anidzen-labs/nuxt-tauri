@@ -103,7 +103,7 @@ await store.set('refresh', 'token from the login')
 | --- | --- |
 | `isTauri()` | `true` միայն Tauri-ի webview-ի ներսում |
 | `useAppWindow()` | `maximized`, `focused`, `minimize`, `toggleMaximize`, `close`, `hide`, `reveal` (ցույց տալ, ծավալել, ֆոկուս), `startDragging`, `setAlwaysOnTop`, `setTitle` |
-| `useTauriEvent(name, handler)` | լսում է Rust-ի կողմի իրադարձությունը, քանի դեռ scope-ը կենդանի է |
+| `useTauriEvent(name, handler)` | լսում է Rust-ի կողմի իրադարձությունը, քանի դեռ scope-ը կենդանի է․ վերադարձնում է `state` (`off`, `connecting`, `listening`, `failed`), `error`, `retry()` |
 | `emitTauriEvent(name, payload)` | ուղարկում է իրադարձություն Rust-ի կողմ |
 | `useGlobalShortcut(accelerator, handler)` | ամբողջ համակարգի ստեղնային համակցություն, աշխատում է սեղմելիս, հանվում է scope-ի հետ |
 | `useAutostart()` | `enabled`, `set(on)`, `toggle()`, `refresh()` |

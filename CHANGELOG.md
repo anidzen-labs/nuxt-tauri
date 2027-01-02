@@ -6,6 +6,18 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [0.6.0] - 2027-01-02
+
+### Added
+
+- `useTauriEvent` returns `state` (`off`, `connecting`, `listening`, `failed`), `error` and `retry()`, so an app sees that an event is not heard and connects again.
+
+### Fixed
+
+- `useWindowZoom` shows the level the webview really has. A refused zoom keeps the former one, quick steps add up, and a closed `localStorage` no longer stops the zoom.
+- `useUpdater` cannot install an update found before a search that failed, and does not install while a search runs. The replaced update is closed, and so is the last one when the scope stops.
+- A refused restart after an installed update leaves `ready` with an `error`.
+
 ## [0.5.0] - 2026-12-29
 
 ### Fixed

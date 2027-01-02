@@ -103,7 +103,7 @@ await store.set('refresh', 'token from the login')
 | --- | --- |
 | `isTauri()` | `true` только внутри webview Tauri |
 | `useAppWindow()` | `maximized`, `focused`, `minimize`, `toggleMaximize`, `close`, `hide`, `reveal` (показать, развернуть из свёрнутого, фокус), `startDragging`, `setAlwaysOnTop`, `setTitle` |
-| `useTauriEvent(name, handler)` | слушает событие стороны Rust, пока жив scope |
+| `useTauriEvent(name, handler)` | слушает событие стороны Rust, пока жив scope; возвращает `state` (`off`, `connecting`, `listening`, `failed`), `error`, `retry()` |
 | `emitTauriEvent(name, payload)` | отправляет событие на сторону Rust |
 | `useGlobalShortcut(accelerator, handler)` | горячая клавиша на всю систему, срабатывает на нажатие, снимается вместе со scope |
 | `useAutostart()` | `enabled`, `set(on)`, `toggle()`, `refresh()` |

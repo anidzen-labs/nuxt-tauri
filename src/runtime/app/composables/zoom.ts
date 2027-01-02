@@ -1,6 +1,6 @@
 import { readonly, ref } from 'vue'
 import type { Ref } from 'vue'
-import { isTauri } from './tauri'
+import { isTauri, reportTauriError } from './tauri'
 
 export const ZOOM_LEVELS = [0.5, 0.67, 0.75, 0.8, 0.9, 1, 1.1, 1.25, 1.5, 1.75, 2] as const
 export const ZOOM_STORE = 'nuxt-tauri.zoom'
@@ -16,6 +16,9 @@ export interface WindowZoom {
 }
 
 const level = ref(1)
+let wanted = 1
+let applied: number | null = null
+let turn = Promise.resolve()
 
 export function nearestZoom(value: number): number {
   return ZOOM_LEVELS.reduce((best, next) => (Math.abs(next - value) < Math.abs(best - value) ? next : best), 1)
@@ -31,15 +34,54 @@ async function apply(value: number): Promise<void> {
   await getCurrentWebview().setZoom(value)
 }
 
+function remember(value: number): void {
+  try {
+    localStorage.setItem(ZOOM_STORE, String(value))
+  }
+  catch (reason) {
+    reportTauriError('remembering the zoom')(reason)
+  }
+}
+
+function remembered(): number {
+  try {
+    return Number(localStorage.getItem(ZOOM_STORE))
+  }
+  catch {
+    return 0
+  }
+}
+
+async function reach(): Promise<void> {
+  const value = wanted
+  if (value === applied) {
+    return
+  }
+  try {
+    await apply(value)
+    applied = value
+    level.value = value
+    remember(value)
+  }
+  catch (reason) {
+    reportTauriError('zooming the window')(reason)
+    if (wanted === value) {
+      wanted = level.value
+    }
+  }
+}
+
 export function useWindowZoom(): WindowZoom {
   const desktop = isTauri()
 
   async function set(value: number): Promise<void> {
-    level.value = nearestZoom(value)
-    if (desktop) {
-      localStorage.setItem(ZOOM_STORE, String(level.value))
-      await apply(level.value)
+    wanted = nearestZoom(value)
+    if (!desktop) {
+      level.value = wanted
+      return
     }
+    turn = turn.then(reach)
+    await turn
   }
 
   return {
@@ -47,14 +89,14 @@ export function useWindowZoom(): WindowZoom {
     level: readonly(level),
     levels: ZOOM_LEVELS,
     set,
-    zoomIn: () => set(stepZoom(level.value, 1)),
-    zoomOut: () => set(stepZoom(level.value, -1)),
+    zoomIn: () => set(stepZoom(wanted, 1)),
+    zoomOut: () => set(stepZoom(wanted, -1)),
     reset: () => set(1),
   }
 }
 
 export async function restoreZoom(zoom: Pick<WindowZoom, 'set'>): Promise<void> {
-  const saved = Number(localStorage.getItem(ZOOM_STORE))
+  const saved = remembered()
   if (saved > 0) {
     await zoom.set(saved)
   }

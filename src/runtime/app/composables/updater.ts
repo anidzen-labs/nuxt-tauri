@@ -1,6 +1,6 @@
 import type { CheckOptions, Update } from '@tauri-apps/plugin-updater'
 import { readonly, ref } from 'vue'
-import { isTauri } from './tauri'
+import { disposeWithScope, isTauri, reportTauriError } from './tauri'
 
 export type UpdaterState = 'idle' | 'checking' | 'latest' | 'available' | 'downloading' | 'ready' | 'error'
 
@@ -12,6 +12,24 @@ export function useUpdater(options: CheckOptions = {}) {
   const progress = ref(0)
   const error = ref<unknown>()
   let found: Update | null = null
+  let left = false
+
+  const busy = () => state.value === 'checking' || state.value === 'downloading'
+
+  const release = () => {
+    const old = found
+    found = null
+    version.value = undefined
+    notes.value = undefined
+    void old?.close().catch(reportTauriError('releasing an update'))
+  }
+
+  disposeWithScope(() => {
+    left = true
+    if (!busy()) {
+      release()
+    }
+  })
 
   const fail = (reason: unknown) => {
     error.value = reason
@@ -19,11 +37,12 @@ export function useUpdater(options: CheckOptions = {}) {
   }
 
   const check = async () => {
-    if (!desktop || state.value === 'checking' || state.value === 'downloading') {
+    if (!desktop || left || busy()) {
       return false
     }
     state.value = 'checking'
     error.value = undefined
+    release()
     try {
       const { check: lookup } = await import('@tauri-apps/plugin-updater')
       found = await lookup(options)
@@ -36,13 +55,19 @@ export function useUpdater(options: CheckOptions = {}) {
       fail(reason)
       return false
     }
+    finally {
+      if (left) {
+        release()
+      }
+    }
   }
 
   const install = async ({ relaunch = true } = {}) => {
-    if (!found || state.value === 'downloading') {
+    if (!found || busy()) {
       return
     }
     state.value = 'downloading'
+    error.value = undefined
     progress.value = 0
     let total = 0
     let received = 0
@@ -59,14 +84,24 @@ export function useUpdater(options: CheckOptions = {}) {
           progress.value = 1
         }
       })
-      state.value = 'ready'
-      if (relaunch) {
-        const { relaunch: restart } = await import('@tauri-apps/plugin-process')
-        await restart()
-      }
     }
     catch (reason) {
       fail(reason)
+      if (left) {
+        release()
+      }
+      return
+    }
+    release()
+    state.value = 'ready'
+    if (relaunch) {
+      try {
+        const { relaunch: restart } = await import('@tauri-apps/plugin-process')
+        await restart()
+      }
+      catch (reason) {
+        error.value = reason
+      }
     }
   }
 
